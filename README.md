@@ -103,8 +103,23 @@ PHASE=base node tests/browser_gate1_deployed.mjs   # deployed criteria, scripted
 - `tests/gate1.test.mjs` — Gate 1 unit criteria (6); `tests/gate2.test.mjs` — Gate 2
   state-machine and 15 policy-rule unit tests (9)
 - `tests/browser_gate1.mjs` (12), `tests/browser_gate2.mjs` (10),
-  `tests/browser_gate3.mjs` — real-browser proofs across two local origins
+  `tests/browser_gate3.mjs` (13), `tests/browser_gate4.mjs` (§9 11-row matrix + BYOK
+  missing-tool fail-closed + Zero-Key fallback + post-consent timeout) — real-browser
+  proofs across two local origins
+- `tests/byok_gemini_gate4.mjs` (`npm run test:byok`) — live Gemini BYOK reliability
+  and key-isolation suite (skips cleanly if `CONFORMANCE_GEMINI_API_KEY` is unset)
 - `dist/` — built deploy-ready sites (gitignored)
+
+## Gate 4 `agent-runner.bundle.js` decision
+
+Excluded from deployment (`scripts/deploy_cloudflare.mjs`):
+1. `runtime/index.js` never loads the bundle when `manifest.deployment.mode === "static"`.
+2. Head-to-head real Gemini (`models/gemini-3.8-flash`) testing completed normally on
+   the default `runAgentManual` loop (14.7s), whereas `enableLangChain()` stalled 30s+
+   without reaching the consent card.
+3. Official conformance passes without the bundle.
+4. Size overhead is `1,574,315` bytes raw (`370,297` bytes gzip-9) per site and exceeds
+   the 128 KB single-argument limit on the Cloudflare deploy CLI.
 
 ## Security notes & known limitations
 

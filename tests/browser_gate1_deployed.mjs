@@ -244,6 +244,74 @@ try {
     check("[base] direct bridge returns raw structured evidence to page code",
       bridgeResult.value?.sly_data?.bill_evidence?.registered_payee_id === "payee_demo_full_4821",
       bridge.slice(0, 300));
+
+    // Gate 3/4 Zero-Key live deployed checks on a fresh page (clear localStorage/sessionStorage
+    // so the scripted router from the Gate 1 checks above is NOT active!).
+    const zkBank = await newPage(`${BANK}/`);
+    await waitFor(zkBank, `!!window.__billerecho?.state?.engine`, "zk initial load");
+    await evaluate(zkBank, `localStorage.clear(); sessionStorage.clear(); location.reload(); "cleared"`);
+    await new Promise((r) => setTimeout(r, 800));
+    await waitFor(zkBank, `!!window.__billerecho?.state?.engine && !window.__billerecho.state.engine.byokKey && !document.querySelector("#verify").disabled`, "zk deployed boot");
+    check("[base] deployed zero-key mode active with empty API key",
+      await evaluate(zkBank, `!window.__billerecho.state.engine.byokKey && /Zero-Key Deterministic Mode/i.test(document.querySelector("#execution-mode-banner")?.innerText || "")`));
+    async function zkClickAllow(sel) {
+      const before = await evaluate(zkBank, `document.querySelectorAll(".ns-consent-actions").length`);
+      await evaluate(zkBank, `document.querySelector(${JSON.stringify(sel)}).click(); "ok"`);
+      await waitFor(zkBank, `document.querySelectorAll(".ns-consent-actions").length > ${before}`, `zk consent for ${sel}`);
+      await evaluate(zkBank, `(() => {
+        const a = document.querySelectorAll(".ns-consent-actions");
+        a[a.length - 1].querySelector('button[data-d="allow"]').click();
+        return "allow";
+      })()`);
+    }
+    await zkClickAllow("#verify");
+    await waitFor(zkBank, `window.__billerecho.ledger.getTransaction("req_demo_1")?.state === "PAYEE_MISMATCH_BLOCKED"`, "zk mismatch");
+    await evaluate(zkBank, `document.querySelector("#rebuild-tx").click(); "reb"`);
+    await waitFor(zkBank, `!!document.querySelector("#reverify-tx")`, "zk reverify btn");
+    await zkClickAllow("#reverify-tx");
+    await waitFor(zkBank, `window.__billerecho.getRebuiltTx()?.state === "OWNER_APPROVAL"`, "zk owner approval");
+    await evaluate(zkBank, `document.querySelector("#approve-owner").click(); "appr"`);
+    await waitFor(zkBank, `!document.querySelector("#execute-payment").disabled`, "zk exec enabled");
+    await evaluate(zkBank, `document.querySelector("#execute-payment").click(); "exec"`);
+    await waitFor(zkBank, `!document.querySelector("#receipt-panel").hidden`, "zk receipt");
+    await evaluate(zkBank, `document.querySelector("#manual-test-duplicate").click(); "dup"`);
+    check("[base] deployed zero-key 60s flow + receipt + duplicate lock",
+      await evaluate(zkBank, `document.querySelector("#receipt-panel").innerText.includes("PAYEE_MISMATCH_BLOCKED")
+        && document.querySelector("#receipt-panel").innerText.includes("SIMULATED_PAYMENT_COMPLETE")
+        && document.querySelector("#duplicate-rejection-banner").innerText.includes("OBLIGATION_LOCKED")`));
+
+    // Live deployed Manual Test 1 (DU-10483 match) + Test 2 (outage after MATCH)
+    await evaluate(zkBank, `document.querySelector("#manual-test-payee-match").click(); "m1"`);
+    await waitFor(zkBank, `!document.querySelector("#verify").disabled`, "zk m1 ready");
+    await zkClickAllow("#verify");
+    await waitFor(zkBank, `window.__billerecho.ledger.getTransaction("req_demo_match_1")?.state === "OWNER_APPROVAL"`, "zk m1 match");
+    await evaluate(zkBank, `window.__billerecho.switchScenario("payee_match", { simulateOutage: true, preserveSlyData: true }); "m2"`);
+    await waitFor(zkBank, `!document.querySelector("#verify").disabled`, "zk m2 ready");
+    await zkClickAllow("#verify");
+    await waitFor(zkBank, `window.__billerecho.ledger.getTransaction("req_demo_match_1")?.state === "UNVERIFIED_HELD"`, "zk m2 held");
+    check("[base] deployed manual test 1 (DU-10483 match) and test 2 (outage stale-evidence hold)",
+      await evaluate(zkBank, `document.querySelector("#verdict").textContent.includes("UNVERIFIED_HELD")
+        && document.querySelector("#verdict").textContent.includes('"paymentAllowed": false')`));
+
+    // Live deployed non-recoverable blocks (DU-10484, DU-10485, DU-10486)
+    for (const [scen, txId, expectedVerdict] of [
+      ["amount_mismatch", "req_demo_amount_1", "AMOUNT_MISMATCH_BLOCKED_NO_RECOVERY"],
+      ["customer_mismatch", "req_demo_customer_1", "CUSTOMER_MISMATCH_BLOCKED_NO_RECOVERY"],
+      ["already_paid", "req_demo_paid_1", "ALREADY_PAID_BLOCKED_NO_RECOVERY"],
+    ]) {
+      await evaluate(zkBank, `window.__billerecho.switchScenario(${JSON.stringify(scen)}); "s"`);
+      await waitFor(zkBank, `!document.querySelector("#verify").disabled`, `${scen} ready`);
+      await zkClickAllow("#verify");
+      await waitFor(zkBank, `window.__billerecho.ledger.getTransaction(${JSON.stringify(txId)})?.state === "BLOCKED_NO_RECOVERY"`, `${scen} blocked`);
+      check(`[base] deployed ${scen} blocks with no recovery`,
+        await evaluate(zkBank, `document.querySelector("#verdict").textContent.includes(${JSON.stringify(expectedVerdict)})
+          && !document.querySelector("#rebuild-tx")`));
+    }
+
+    // Confirm live utility DU-10482 default remains …4821
+    const utilDataText = await (await fetch(`${UTILITY}/data.js`)).text();
+    check("[base] live utility default DU-10482 registered payee remains …4821",
+      utilDataText.includes("payee_demo_full_4821"));
   } else if (PHASE === "flip") {
     // First a MATCH under flipped record, proving record change flips verdict.
     const r = await verifyWithConsent("allow");

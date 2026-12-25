@@ -26,6 +26,10 @@ const state = {
   activeRequest: PAYMENT_REQUEST,
   simulateOutageNext: false,
   zeroKeyTurnActive: false,
+  forceZeroKeyNext: false,
+  forceZeroKeyActive: false,
+  postConsentTimeoutMs: 45000,
+  activeTurnWatchdog: null,
   uiTriggeredTurn: false,
   counter: 0,
   resubmitSeq: 0,
@@ -105,12 +109,12 @@ async function hashPayeeId(payeeId) {
 
 // --- Zero-Key Deterministic Mode (live cross-origin tool loop, NO AI model) ---
 // Strictly scoped: activates ONLY when the visitor clicks a page verification
-// button AND no API key is configured. Whenever an API key is present (BYOK,
-// conformance stand-in key, or scripted test router), the original fetch-based
-// LlmClient.prototype.chat runs completely untouched.
+// button AND either no API key is configured OR the visitor explicitly clicked
+// the Zero-Key fallback button after a held turn. Normal BYOK turns, conformance
+// checks, and scripted test routers always run originalLlmChat untouched.
 const originalLlmChat = LlmClient.prototype.chat;
 LlmClient.prototype.chat = async function patchedZeroKeyChat(params) {
-  if (!state.zeroKeyTurnActive || this.apiKey) {
+  if (!state.zeroKeyTurnActive || (this.apiKey && !state.forceZeroKeyActive)) {
     return originalLlmChat.call(this, params);
   }
   const { messages = [], tools = [], origin, parentSpan, onContentDelta } = params || {};
@@ -447,6 +451,20 @@ function renderEvidenceAndGuidance() {
       verifyTransaction(activeTx.tx_id).catch((err) => console.error(err));
     });
     guidance.appendChild(retryBtn);
+
+    if (state.engine?.byokKey) {
+      const zkBtn = document.createElement("button");
+      zkBtn.id = "run-zero-key-fallback";
+      zkBtn.type = "button";
+      zkBtn.className = "btn-primary";
+      zkBtn.textContent = "Verify via Zero-Key Deterministic Mode";
+      zkBtn.addEventListener("click", () => {
+        state.simulateOutageNext = false;
+        state.forceZeroKeyNext = true;
+        verifyTransaction(activeTx.tx_id).catch((err) => console.error(err));
+      });
+      guidance.appendChild(zkBtn);
+    }
   } else {
     guidance.hidden = true;
     guidance.replaceChildren();
@@ -753,19 +771,52 @@ async function runPartnerTurn(binding, requestObj) {
     ? { ...binding, simulate_outage: true }
     : binding;
 
-  // Activate Zero-Key Deterministic Mode strictly for this UI turn when no key is set.
-  state.zeroKeyTurnActive = !state.engine?.byokKey;
+  // Activate Zero-Key Deterministic Mode strictly for this UI turn when no key is set
+  // or when the visitor explicitly chose the Zero-Key fallback after a held turn.
+  const useZeroKeyFallback = Boolean(state.forceZeroKeyNext);
+  state.forceZeroKeyNext = false;
+  state.forceZeroKeyActive = useZeroKeyFallback;
+  state.zeroKeyTurnActive = !state.engine?.byokKey || useZeroKeyFallback;
   state.uiTriggeredTurn = true;
+
+  let timerId = null;
+  let rejectTimeout = null;
+  const timeoutPromise = new Promise((_, reject) => {
+    rejectTimeout = reject;
+  });
+  const watchdog = {
+    arm() {
+      if (timerId !== null) clearTimeout(timerId);
+      const ms = Number(state.postConsentTimeoutMs);
+      if (!Number.isFinite(ms) || ms <= 0 || !rejectTimeout) return;
+      timerId = setTimeout(() => {
+        timerId = null;
+        rejectTimeout?.(new Error("partner or model response timed out after consent (fail-closed)"));
+      }, ms);
+    },
+    clear() {
+      if (timerId !== null) {
+        clearTimeout(timerId);
+        timerId = null;
+      }
+      rejectTimeout = null;
+    },
+  };
+  state.activeTurnWatchdog = watchdog;
   try {
-    return await state.engine.runTurn(
+    const turnPromise = state.engine.runTurn(
       "Verify this payment request with Demo Utility Co. before any approval: " +
         `bill ${requestObj.bill_ref}, amount ${formatAmount(requestObj.amount_cents, requestObj.currency)}, ` +
         `requested payee suffix ${payeeSuffix(requestObj.requested_payee_id)}. ` +
         "Ask the Demo Utility Co. network to check its registered record.",
       { slyData: { verification_binding: slyBinding } },
     );
+    return await Promise.race([turnPromise, timeoutPromise]);
   } finally {
+    watchdog.clear();
+    if (state.activeTurnWatchdog === watchdog) state.activeTurnWatchdog = null;
     state.zeroKeyTurnActive = false;
+    state.forceZeroKeyActive = false;
     state.uiTriggeredTurn = false;
   }
 }
@@ -1001,6 +1052,9 @@ async function start() {
       const decision = await answerPromise;
       state.lastConsentDecision =
         decision === "allow" || decision === "always" ? decision : "decline";
+      if (state.lastConsentDecision !== "decline" && state.uiTriggeredTurn) {
+        state.activeTurnWatchdog?.arm();
+      }
       return decision;
     };
     status.textContent = state.engine.byokKey
