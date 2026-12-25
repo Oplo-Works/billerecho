@@ -20,7 +20,7 @@ clone at `work/official/` (cognizant-ai-labs/agentic-web @
 
 ```bash
 npm test              # build both sites + sync policy + Gate 1 & 2 unit tests
-npm run test:browser  # headless Chrome, two origins, scripted model (Gate 1 + Gate 2)
+npm run test:browser  # headless Chrome, two origins: Gate 1 + Gate 2 + Gate 3 (Zero-Key)
 npm run serve         # Demo Bank http://127.0.0.1:4173/  Demo Utility Co. http://localhost:4174/
 ```
 
@@ -66,20 +66,44 @@ cd work/official && node conformance/check_site.mjs https://billerecho-demo-util
 PHASE=base node tests/browser_gate1_deployed.mjs   # deployed criteria, scripted model
 ```
 
+## Gate 3 judge experience & manual tests
+
+- **First screen & 60-second flow:** Opens with the B2A comparison split, exact hero copy,
+  `Try the 60-second demo` / `Use my own AI model` buttons, read-only family review card,
+  6-step progress rail, enriched consent disclosure (destination origin + 0-PII link token,
+  bill reference, amount, SHA-256 requested payee hash), collapsible `Why was this blocked?`
+  evidence panel, side-by-side receipt (blocked original vs completed rebuilt tx), and
+  `Reset demo`.
+- **Zero-Key Deterministic Mode:** Works immediately with no API key by executing real
+  cross-origin `verify_bill` calls, consent gating, and private `sly_data` transport while
+  clearly displaying that no AI model is active. Whenever a visitor enters a BYOK key, the
+  original runtime LLM client runs untouched.
+- **Manual Test 1 (Official payee change) mechanism:** Because third-party storage
+  partitioning isolates Demo Utility Co.'s top-level `localStorage` from the hidden bridge
+  iframe loaded inside Demo Bank, the single `demo_utility_co` site publishes a small table
+  of synthetic bills (`DU-10482` default `…4821` mismatch, `DU-10483` `…9174` match,
+  `DU-10484` amount mismatch, `DU-10485` customer mismatch, `DU-10486` already `PAID`).
+  No second biller or redeploy is needed to flip verdicts live across origins.
+- **Manual Test 2 (External lookup failure):** Passes `simulate_outage: true` inside
+  private `verification_binding` `sly_data` while preserving prior runtime `sly_data`,
+  proving stale `MATCH` evidence is rejected and offering a non-dead-end retry button.
+- **Manual Test 3 (Duplicate bill resubmission):** Tests `OBLIGATION_LOCKED` after local
+  payment completion, or queries `DU-10486` (`PAID`) cross-origin when still `OUTSTANDING`.
+
 ## Layout
 
-- `sites/bank/` — Demo Bank page, `billerecho.hocon`, manifest, Gate 2 ledger UI;
-  `policy.js` is synced automatically from `src/policy.mjs` during `build_sites.mjs`
-  (deterministic verdicts, `PaymentLedger` state machine, rules 1–15)
+- `sites/bank/` — Demo Bank page, `billerecho.hocon`, manifest, Gate 3 judge UI, Zero-Key
+  mode, and Gate 2 ledger; `policy.js` is synced automatically from `src/policy.mjs`
+  during `build_sites.mjs`
 - `sites/utility/` — Demo Utility Co. page, `demo_utility.hocon`, manifest,
-  `data.js` (synthetic record), `verify.js` (`verify_bill` read; evidence only as
-  sly_data), `bridge/bridge-actions.js` (shares the read with the bank origin only)
+  `data.js` (single-biller synthetic bill registry), `verify.js` (`verify_bill` read;
+  evidence only as sly_data), `bridge/bridge-actions.js` (shares the read with bank only)
 - `src/` — canonical policy + `PaymentLedger`, consent-gated direct-fetch verifier,
   local test servers
 - `tests/gate1.test.mjs` — Gate 1 unit criteria (6); `tests/gate2.test.mjs` — Gate 2
-  state-machine and 15 policy-rule unit tests
-- `tests/browser_gate1.mjs` — Gate 1 real-browser checks (12); `tests/browser_gate2.mjs` —
-  Gate 2 real-browser state-machine, rebuild, invalidation, and direct-approval checks
+  state-machine and 15 policy-rule unit tests (9)
+- `tests/browser_gate1.mjs` (12), `tests/browser_gate2.mjs` (10),
+  `tests/browser_gate3.mjs` — real-browser proofs across two local origins
 - `dist/` — built deploy-ready sites (gitignored)
 
 ## Security notes & known limitations

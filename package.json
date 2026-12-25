@@ -5,7 +5,7 @@
   "scripts": {
     "build": "node scripts/build_sites.mjs",
     "test": "node scripts/build_sites.mjs && node --test tests/gate1.test.mjs tests/gate2.test.mjs",
-    "test:browser": "node scripts/build_sites.mjs && node tests/browser_gate1.mjs && node tests/browser_gate2.mjs",
+    "test:browser": "node scripts/build_sites.mjs && node tests/browser_gate1.mjs && node tests/browser_gate2.mjs && node tests/browser_gate3.mjs",
     "serve": "node scripts/build_sites.mjs && node scripts/serve.mjs"
   }
 }

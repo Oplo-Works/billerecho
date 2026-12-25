@@ -7,26 +7,32 @@
 <link rel="stylesheet" href="assistant.css">
 <script type="module" src="site.js"></script>
 <style>
-  body { font-family: system-ui, sans-serif; margin: 2rem auto; max-width: 880px; padding: 0 1rem; }
-  pre { background: #f4f4f5; padding: 1rem; overflow-x: auto; }
+  body { font-family: system-ui, sans-serif; margin: 2rem auto; max-width: 880px; padding: 0 1rem; color: #18181b; }
+  pre { background: #f4f4f5; padding: 1rem; overflow-x: auto; border-radius: 6px; border: 1px solid #e4e4e7; }
 </style>
 </head>
 <body>
 <h1>Demo Utility Co.</h1>
-<p>Fictional institution. Synthetic records. This site publishes its registered
-   bill record so a bank agent can verify a payment recipient before money moves.
-   The structured record is shared through the <code>verify_bill</code> agent action
-   as private context for policy code.</p>
+<p>Fictional institution. Synthetic records. This site publishes its official synthetic
+   bill records so a bank agent can verify a payment recipient before money moves.
+   Structured records are shared through the <code>verify_bill</code> agent action
+   as private context (<code>sly_data</code>) for deterministic policy code.
+   Only masked payee suffixes are displayed on screen.</p>
 <section aria-labelledby="record-heading">
-  <h2 id="record-heading">Registered record (synthetic)</h2>
+  <h2 id="record-heading">Published synthetic records (demo_utility_co)</h2>
   <pre id="record">Loading…</pre>
-  <p>The record above is published by this site. In this static demo it changes
-     only when the site is redeployed with a different record.</p>
+  <p>Primary demo bill <code>DU-10482</code> uses registered payee <code>…4821</code>.
+     Additional synthetic bills support live manual testing from Demo Bank without
+     creating a second biller or bypassing cross-origin verification:
+     <code>DU-10483</code> (payee <code>…9174</code> match),
+     <code>DU-10484</code> (amount mismatch),
+     <code>DU-10485</code> (customer mismatch), and
+     <code>DU-10486</code> (already <code>PAID</code>).</p>
 </section>
 <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
   <h2 id="assistant-heading">Ask Demo Utility Co.</h2>
-  <p>The assistant can check a bill against the registered record above. It cannot
-     take a payment or change the record.</p>
+  <p>The assistant can check a bill against the published records above. It cannot
+     take a payment or change a record.</p>
   <p class="assistant-note">Your messages and this page's data go to the LLM provider
      you choose in the settings below.</p>
   <p id="assistant-status" role="status">Connecting the assistant…</p>

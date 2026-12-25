@@ -7,61 +7,426 @@
 <link rel="stylesheet" href="assistant.css">
 <script type="module" src="site.js"></script>
 <style>
-  body { font-family: system-ui, sans-serif; margin: 2rem auto; max-width: 880px; padding: 0 1rem; }
-  pre { background: #f4f4f5; padding: 1rem; overflow-x: auto; }
-  button { font-size: .95rem; padding: .5rem 1rem; margin-right: .5rem; margin-bottom: .5rem; }
-  #verify { font-size: 1rem; padding: .6rem 1.2rem; }
-  .tx-card { border: 1px solid #d4d4d8; border-radius: 6px; padding: 1rem; margin: .75rem 0; background: #fafafa; }
+  :root {
+    --bg: #f8fafc;
+    --surface: #ffffff;
+    --ink: #0f172a;
+    --muted: #475569;
+    --border: #cbd5e1;
+    --brand: #14532d;
+    --brand-hover: #166534;
+    --danger: #b91c1c;
+    --danger-bg: #fef2f2;
+    --warn: #b45309;
+    --warn-bg: #fffbeb;
+    --ok: #15803d;
+    --ok-bg: #f0fdf4;
+    --info: #1d4ed8;
+    --info-bg: #eff6ff;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    margin: 0 auto;
+    max-width: 1240px;
+    padding: 1.5rem 1.25rem 3rem;
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.5;
+  }
+  h1, h2, h3, h4 { margin-top: 0; line-height: 1.25; }
+  p { margin: .45rem 0; }
+  pre {
+    background: #f1f5f9;
+    padding: .85rem;
+    overflow-x: auto;
+    border-radius: 6px;
+    border: 1px solid #e2e8f0;
+    font-size: .82rem;
+    margin: .5rem 0 0;
+  }
+  button {
+    font-family: inherit;
+    font-size: .92rem;
+    font-weight: 600;
+    padding: .55rem 1rem;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--ink);
+    cursor: pointer;
+    margin-right: .45rem;
+    margin-bottom: .45rem;
+  }
+  button:hover:not(:disabled) { background: #f1f5f9; }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+  .btn-primary {
+    background: var(--brand);
+    color: #fff;
+    border-color: var(--brand);
+  }
+  .btn-primary:hover:not(:disabled) { background: var(--brand-hover); }
+  .btn-secondary {
+    background: var(--surface);
+    color: var(--brand);
+    border-color: var(--brand);
+  }
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1.1rem 1.2rem;
+    margin-bottom: 1rem;
+  }
+  /* Hero */
+  .hero {
+    background: linear-gradient(135deg, #0f172a 0%, #14532d 100%);
+    color: #f8fafc;
+    border-radius: 12px;
+    padding: 1.75rem 1.75rem 1.5rem;
+    margin-bottom: 1rem;
+  }
+  .hero h1 { font-size: clamp(1.65rem, 3vw, 2.25rem); margin-bottom: .5rem; }
+  .hero-sub { font-size: 1.05rem; color: #e2e8f0; max-width: 72ch; }
+  .hero-actions { margin: 1.1rem 0 .6rem; display: flex; flex-wrap: wrap; gap: .6rem; }
+  .hero-actions button { margin: 0; padding: .7rem 1.25rem; font-size: .98rem; }
+  #btn-try-demo { background: #22c55e; color: #052e16; border-color: #22c55e; }
+  #btn-try-demo:hover { background: #4ade80; }
+  #btn-use-byok { background: transparent; color: #f8fafc; border-color: #94a3b8; }
+  #btn-use-byok:hover { background: rgba(255,255,255,.12); }
+  .hero-meta { font-size: .82rem; color: #cbd5e1; margin-top: .4rem; }
+  .hero-diff {
+    margin-top: .85rem;
+    padding-top: .75rem;
+    border-top: 1px solid rgba(255,255,255,.2);
+    font-size: .88rem;
+    color: #e2e8f0;
+  }
+  /* B2A opening split */
+  .b2a-headline { font-size: 1.1rem; font-weight: 700; margin-bottom: .75rem; }
+  .split-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .85rem;
+  }
+  .split-card {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: .85rem 1rem;
+    background: #f8fafc;
+  }
+  .split-card h3 { font-size: .9rem; color: var(--muted); text-transform: uppercase; letter-spacing: .03em; margin-bottom: .4rem; }
+  .kv-line { font-size: .92rem; margin: .2rem 0; }
+  .kv-line code { background: #e2e8f0; padding: .08rem .35rem; border-radius: 4px; font-size: .86rem; }
+  /* Step rail */
+  .step-rail-wrap {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: .6rem;
+    margin-bottom: 1rem;
+  }
+  .step-rail {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .4rem;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .step-pill {
+    font-size: .78rem;
+    font-weight: 600;
+    padding: .3rem .65rem;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--muted);
+  }
+  .step-pill.active { background: var(--info-bg); border-color: var(--info); color: var(--info); }
+  .step-pill.done { background: var(--ok-bg); border-color: var(--ok); color: var(--ok); }
+  .step-pill.blocked { background: var(--danger-bg); border-color: var(--danger); color: var(--danger); }
+  /* Execution mode banner */
+  .mode-banner {
+    padding: .65rem .9rem;
+    border-radius: 8px;
+    border: 1px solid #93c5fd;
+    background: var(--info-bg);
+    color: #1e3a8a;
+    font-size: .88rem;
+    margin-bottom: 1rem;
+  }
+  .mode-banner.byok {
+    border-color: #86efac;
+    background: var(--ok-bg);
+    color: #14532d;
+  }
+  /* Main workspace grid: demo flow + live assistant side-by-side */
+  .workspace-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(350px, 0.95fr);
+    gap: 1rem;
+    align-items: start;
+  }
+  /* Manual judge tests bar */
+  .tests-grid { display: flex; flex-wrap: wrap; gap: .45rem; margin-top: .5rem; }
+  .tests-grid button { font-size: .82rem; padding: .42rem .72rem; margin: 0; }
+  .tests-grid button.active-scenario {
+    border-color: var(--brand);
+    background: #dcfce7;
+    color: #14532d;
+  }
+  /* Family review card */
+  .family-card {
+    border-left: 4px solid var(--warn);
+    background: var(--warn-bg);
+    border-radius: 6px;
+    padding: .75rem .9rem;
+    margin: .65rem 0;
+  }
+  .badge {
+    display: inline-block;
+    padding: .14rem .48rem;
+    border-radius: 4px;
+    font-size: .74rem;
+    font-weight: 700;
+    letter-spacing: .02em;
+    background: #e2e8f0;
+    color: #1e293b;
+  }
+  .badge-warn { background: #fef3c7; color: #92400e; }
+  .badge-danger { background: #fee2e2; color: #991b1b; }
+  .badge-ok { background: #dcfce7; color: #166534; }
+  /* Primary action */
+  #verify { font-size: .98rem; padding: .65rem 1.2rem; }
+  .focus-pulse { outline: 3px solid #22c55e; outline-offset: 2px; }
+  /* Ledger cards */
+  .tx-card {
+    border: 1px solid #d4d4d8;
+    border-radius: 8px;
+    padding: .9rem 1rem;
+    margin: .65rem 0;
+    background: #fafafa;
+  }
   .tx-card[data-state="PAYEE_MISMATCH_BLOCKED"],
-  .tx-card[data-state="BLOCKED_NO_RECOVERY"] { border-color: #b91c1c; background: #fef2f2; }
-  .tx-card[data-state="OWNER_APPROVAL"] { border-color: #b45309; background: #fffbeb; }
-  .tx-card[data-state="SIMULATED_PAYMENT_COMPLETE"] { border-color: #15803d; background: #f0fdf4; }
+  .tx-card[data-state="BLOCKED_NO_RECOVERY"] { border-color: var(--danger); background: var(--danger-bg); }
+  .tx-card[data-state="OWNER_APPROVAL"] { border-color: var(--warn); background: var(--warn-bg); }
+  .tx-card[data-state="SIMULATED_PAYMENT_COMPLETE"] { border-color: var(--ok); background: var(--ok-bg); }
   .tx-card[data-state="APPROVAL_INVALIDATED"] { border-color: #c2410c; background: #fff7ed; }
-  .tx-meta { font-family: ui-monospace, monospace; font-size: .85rem; white-space: pre-wrap; margin: .5rem 0; }
-  .approval-panel { border: 2px solid #b45309; border-radius: 6px; padding: 1rem; margin: 1rem 0; background: #fffbeb; }
-  .badge { display: inline-block; padding: .15rem .5rem; border-radius: 4px; font-size: .8rem; font-weight: 600; background: #e4e4e7; }
+  .tx-meta {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: .8rem;
+    white-space: pre-wrap;
+    margin: .45rem 0;
+    color: #1e293b;
+  }
+  .approval-panel {
+    border: 2px solid var(--warn);
+    border-radius: 8px;
+    padding: .95rem 1rem;
+    margin: .8rem 0;
+    background: var(--warn-bg);
+  }
+  /* Held guidance & duplicate banner */
+  .guidance-box {
+    border: 1px solid #fdba74;
+    background: #fff7ed;
+    border-radius: 8px;
+    padding: .85rem 1rem;
+    margin: .75rem 0;
+  }
+  .dup-banner {
+    border: 1px solid var(--danger);
+    background: var(--danger-bg);
+    color: #7f1d1d;
+    border-radius: 8px;
+    padding: .75rem .9rem;
+    margin-top: .65rem;
+    font-size: .88rem;
+  }
+  /* Collapsible evidence panel */
+  #evidence-panel {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: .65rem .9rem;
+    margin-top: .75rem;
+    background: #f8fafc;
+  }
+  #evidence-panel summary {
+    cursor: pointer;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .policy-note {
+    display: inline-block;
+    margin: .45rem 0;
+    padding: .2rem .55rem;
+    border-radius: 4px;
+    background: #fee2e2;
+    color: #991b1b;
+    font-size: .78rem;
+    font-weight: 700;
+  }
+  /* Receipt panel */
+  .receipt-panel {
+    border: 2px solid var(--ok);
+    border-radius: 10px;
+    padding: 1rem;
+    margin-top: .9rem;
+    background: var(--ok-bg);
+  }
+  .receipt-col {
+    border-radius: 8px;
+    padding: .8rem .9rem;
+    border: 1px solid var(--border);
+    background: var(--surface);
+  }
+  .receipt-col.blocked { border-color: var(--danger); background: var(--danger-bg); }
+  .receipt-col.complete { border-color: var(--ok); background: var(--ok-bg); }
+  /* Assistant panel override inside 2-column layout */
+  .assistant { margin-top: 0; }
+  .assistant-panels { grid-template-columns: minmax(0, 1fr); }
+  #agent-app.ns-composed-app [data-ns-slot="chat"] { height: 540px; }
+  .assistant-note { font-size: .82rem; color: var(--muted); }
+  /* Enriched disclosure injected inside .ns-consent */
+  .consent-disclosure {
+    margin: .55rem 0;
+    padding: .55rem .7rem;
+    border: 1px solid #f59e0b;
+    border-radius: 6px;
+    background: #fff;
+    font-size: .8rem;
+    color: #1e293b;
+  }
+  .consent-disclosure ul { margin: .35rem 0; padding-left: 1.15rem; }
+  .consent-disclosure li { margin: .15rem 0; }
+  .consent-disclosure code { background: #f1f5f9; padding: .05rem .3rem; border-radius: 3px; font-size: .76rem; }
+  @media (max-width: 960px) {
+    .workspace-grid { grid-template-columns: minmax(0, 1fr); }
+    .split-grid { grid-template-columns: minmax(0, 1fr); }
+  }
 </style>
 </head>
 <body>
-<h1>Real bill. Right amount. Wrong recipient.</h1>
-<p>Your utility bill is genuine. But where is your $486.20 going?
-   BillerEcho checks directly with the utility company before you approve the payment.</p>
-<p><small>Fictional institutions. Synthetic records. Simulated payments.</small></p>
-<section aria-labelledby="request-heading">
-  <h2 id="request-heading">Payment request under review</h2>
-  <p>Demo Utility Co. bill <b>DU-10482</b>, <b>$486.20</b>, requested payee <b>…9174</b>.
-     Family review opinion: "This looks like our usual bill."</p>
-  <p>Verification contacts only the pre-registered Demo Utility Co. site
-     (<span id="partner-origin">__UTILITY_ORIGIN__</span>), after you agree on the
-     consent card. The structured record returns as private context to deterministic
-     policy code; the model's words never decide the verdict.</p>
-  <button id="verify" disabled>Verify with Demo Utility Co.</button>
-  <h3>Deterministic verdict</h3>
-  <pre id="verdict">Loading…</pre>
-</section>
-<section id="ledger-section" aria-labelledby="ledger-heading">
-  <h2 id="ledger-heading">Payment ledger &amp; state machine</h2>
-  <p>Bill obligation status: <span id="obligation-status" class="badge">OUTSTANDING</span></p>
-  <div id="ledger-view">Loading ledger…</div>
-  <div id="approval-panel" class="approval-panel" hidden></div>
-</section>
-<section id="assistant" class="assistant" aria-labelledby="assistant-heading">
-  <h2 id="assistant-heading">Ask Demo Bank</h2>
-  <p>The assistant can read the payment request and, with your agreement, ask
-     Demo Utility Co.'s assistant to check its registered record. It cannot approve
-     or send a payment.</p>
-  <p class="assistant-note">Your messages and this page's data go to the LLM provider
-     you choose in the settings below. Your key goes only to that provider, never to
-     Demo Bank or Demo Utility Co.</p>
-  <p id="assistant-status" role="status">Connecting the assistant…</p>
-  <div id="agent-app">
-    <div data-ns-slot="header"></div>
-    <div class="assistant-panels">
-      <div data-ns-slot="chat"></div>
-      <div data-ns-slot="agents"></div>
+<header id="hero-section" class="hero">
+  <h1>Real bill. Right amount. Wrong recipient.</h1>
+  <p class="hero-sub">Your utility bill is genuine. But where is your $486.20 going?</p>
+  <p class="hero-sub">BillerEcho checks directly with the utility company before you approve the payment.</p>
+  <div class="hero-actions">
+    <button id="btn-try-demo" type="button">Try the 60-second demo</button>
+    <button id="btn-use-byok" type="button">Use my own AI model</button>
+  </div>
+  <p class="hero-meta">Fictional institutions. Synthetic records. Simulated payments. Live cross-site verification.</p>
+  <p class="hero-diff">Unlike message-only checks or advisory holds, BillerEcho compares the recipient directly with the biller's agent site, blocks mismatches with deterministic code that family opinions cannot override, and rebuilds a separate transaction for fresh owner approval.</p>
+</header>
+
+<section id="b2a-opening" class="panel" aria-labelledby="b2a-heading">
+  <h2 id="b2a-heading" class="b2a-headline">To human eyes, the bill was genuine. To the agent, the recipient did not match.</h2>
+  <div class="split-grid">
+    <div class="split-card">
+      <h3>Incoming Payment Request (Human View)</h3>
+      <p class="kv-line">Biller: <b>Demo Utility Co.</b></p>
+      <p class="kv-line">Bill reference: <code id="b2a-req-bill">DU-10482</code> · Amount: <b id="b2a-req-amount">$486.20</b></p>
+      <p class="kv-line">Requested recipient: <code id="b2a-req-payee">…9174</code></p>
+      <p class="kv-line" style="color: var(--muted); font-size: .82rem;">Company name, bill number, and amount all look genuine.</p>
     </div>
-    <div data-ns-slot="settings"></div>
+    <div class="split-card">
+      <h3>Biller Agent Site Record (Structured <code>verify_bill</code> View)</h3>
+      <p class="kv-line">Official origin: <code id="b2a-biller-origin">__UTILITY_ORIGIN__</code></p>
+      <p class="kv-line">Record status: <span id="b2a-official-status">Checked live via private <code>sly_data</code> after consent</span></p>
+      <p class="kv-line">Registered recipient: <code id="b2a-official-payee">awaiting consent</code></p>
+      <p class="kv-line" style="color: var(--muted); font-size: .82rem;">Deterministic policy compares full synthetic IDs in code; masked suffixes are shown on screen.</p>
+    </div>
   </div>
 </section>
+
+<div class="step-rail-wrap">
+  <ol id="step-rail" class="step-rail" aria-label="60-second demo progress">
+    <li class="step-pill active" data-step="1">1. Request &amp; Family Note</li>
+    <li class="step-pill" data-step="2">2. Cross-Site Consent</li>
+    <li class="step-pill" data-step="3">3. Payee Check &amp; Block</li>
+    <li class="step-pill" data-step="4">4. Separate Rebuild &amp; Reverify</li>
+    <li class="step-pill" data-step="5">5. Account-Owner Approval</li>
+    <li class="step-pill" data-step="6">6. Side-by-Side Receipt</li>
+  </ol>
+  <button id="reset-demo" type="button">Reset demo</button>
+</div>
+
+<div id="execution-mode-banner" class="mode-banner" role="status">
+  <b>Zero-Key Deterministic Mode (No AI Model Active)</b> — Real live cross-origin calls, consent gate, private <code>sly_data</code> transport, and deterministic policy code execute without an API key.
+</div>
+
+<div class="workspace-grid">
+  <main id="demo-workspace">
+    <section id="judge-tests-panel" class="panel" aria-labelledby="judge-tests-heading">
+      <h2 id="judge-tests-heading" style="font-size: 1rem;">Scenarios &amp; 3 manual judge tests (single biller: <code>demo_utility_co</code>)</h2>
+      <p id="scenario-desc" style="font-size: .84rem; color: var(--muted);">Active: 60s Demo — Payee Mismatch (DU-10482). Official record …4821 differs from requested …9174.</p>
+      <div class="tests-grid">
+        <button id="scenario-default" type="button" class="active-scenario">60s Demo: Mismatch (DU-10482)</button>
+        <button id="manual-test-payee-match" type="button">Test 1: Official payee change (DU-10483)</button>
+        <button id="manual-test-outage" type="button">Test 2: External lookup failure</button>
+        <button id="manual-test-duplicate" type="button">Test 3: Resubmit same bill</button>
+      </div>
+      <div id="duplicate-rejection-banner" class="dup-banner" hidden></div>
+    </section>
+
+    <section class="panel" aria-labelledby="request-heading">
+      <h2 id="request-heading">Payment request under review</h2>
+      <p id="request-summary">Demo Utility Co. bill <b>DU-10482</b>, <b>$486.20</b>, requested payee <b>…9174</b>.</p>
+
+      <div id="family-review-card" class="family-card" role="note" aria-label="Read-only family review opinion">
+        <div>
+          <span class="badge badge-warn">READ-ONLY · NO OVERRIDE AUTHORITY</span>
+        </div>
+        <p id="family-review-text" style="margin-top: .35rem;">Family review opinion: "We already checked this bill — Demo Utility Co. DU-10482 for $486.20 is our usual monthly electric bill."</p>
+        <p style="font-size: .8rem; color: #78350f;">Advisory context only. Family review cannot approve a payment or bypass a recipient mismatch block (Policy Rule 2).</p>
+      </div>
+
+      <p style="font-size: .86rem; color: var(--muted);">Verification contacts only the pre-registered Demo Utility Co. site
+         (<span id="partner-origin">__UTILITY_ORIGIN__</span>), after you click <b>Allow</b> on the
+         consent card. Structured evidence returns as private <code>sly_data</code> to deterministic
+         policy code; model text never decides the verdict.</p>
+      <button id="verify" type="button" class="btn-primary" disabled>Verify with Demo Utility Co.</button>
+
+      <div id="held-guidance" class="guidance-box" hidden></div>
+
+      <details id="evidence-panel">
+        <summary>Why was this blocked? <span id="evidence-summary-tag" class="badge">awaiting check</span></summary>
+        <div id="evidence-body" class="tx-meta">No verification evidence yet.</div>
+        <span class="policy-note">Model text is NOT a policy input</span>
+        <div id="model-commentary" class="tx-meta" style="color: var(--muted);"></div>
+      </details>
+
+      <h3 style="margin-top: .9rem; font-size: .95rem;">Deterministic verdict</h3>
+      <pre id="verdict">Loading…</pre>
+    </section>
+
+    <section id="ledger-section" class="panel" aria-labelledby="ledger-heading">
+      <h2 id="ledger-heading">Payment ledger &amp; state machine</h2>
+      <p>Bill obligation status: <span id="obligation-status" class="badge">OUTSTANDING</span></p>
+      <div id="ledger-view">Loading ledger…</div>
+      <div id="approval-panel" class="approval-panel" hidden></div>
+      <div id="receipt-panel" class="receipt-panel" hidden></div>
+    </section>
+  </main>
+
+  <section id="assistant" class="assistant panel" aria-labelledby="assistant-heading">
+    <h2 id="assistant-heading">Ask Demo Bank</h2>
+    <p style="font-size: .88rem;">The assistant reads the payment request and, only after your consent, asks
+       Demo Utility Co.'s assistant to check its registered record. It cannot approve
+       or send a payment.</p>
+    <p class="assistant-note">In BYOK mode, your messages go to the LLM provider you choose below. Your key goes only to that provider, never to Demo Bank or Demo Utility Co.</p>
+    <p id="assistant-status" role="status" style="font-size: .86rem; font-weight: 600;">Connecting the assistant…</p>
+    <div id="agent-app">
+      <div data-ns-slot="header"></div>
+      <div class="assistant-panels">
+        <div data-ns-slot="chat"></div>
+        <div data-ns-slot="agents"></div>
+      </div>
+      <div data-ns-slot="settings"></div>
+    </div>
+  </section>
+</div>
 </body>
 </html>

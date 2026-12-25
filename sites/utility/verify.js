@@ -1,4 +1,4 @@
-import { currentRecord, outageSimulated } from "./data.js";
+import { lookupBillRecord, outageSimulated } from "./data.js";
 
 // The verify_bill read, shared by this site's own page action and its bridge.
 // The structured evidence travels ONLY as sly_data (private context): the runtime
@@ -26,17 +26,15 @@ export function verifyBillDefinition({ availability, callerOrigins }) {
     },
     slyData: { reads: ["verification_binding"], writes: ["bill_evidence"] },
     execute(args, context) {
-      if (outageSimulated()) {
+      const binding = context?.slyData?.verification_binding || {};
+      if (outageSimulated() || binding.simulate_outage === true) {
         // Lookup failure: no evidence is written. The caller must fail closed
         // and must not reuse evidence from an earlier attempt.
         return { ok: false, reason: "Demo Utility Co. record lookup is unavailable (simulated outage)." };
       }
-      const record = currentRecord();
-      const binding = context?.slyData?.verification_binding || {};
+      const record = lookupBillRecord(args.bill_ref);
       const evidence = {
         ...record,
-        bill_ref: args.bill_ref,
-        found: args.bill_ref === record.bill_ref,
         request_id: binding.request_id ?? null,
         verification_id: binding.verification_id ?? null,
       };
