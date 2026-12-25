@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>BillerEcho — Demo Bank (Gate 1 proof)</title></head>
+<body>
+<h1>Real bill. Right amount. Wrong recipient.</h1>
+<p>Fictional institutions. Synthetic records. Simulated payments. Gate 1 proof build — not the product UI.</p>
+<p>Payment request: Demo Utility Co. bill <b>DU-10482</b>, <b>$486.20</b>, requested payee <b>…9174</b>.</p>
+<div id="consent">
+  <p>BillerEcho will contact the pre-registered Demo Utility Co. origin
+     (<span id="partner"></span>) and send only: bill reference, request id, verification id.</p>
+  <button id="allow">Allow and verify</button>
+  <button id="decline">Decline</button>
+</div>
+<pre id="out">No partner contact yet.</pre>
+<script type="module">
+import { BillerVerifier } from "/client.mjs";
+const partnerOrigin = new URLSearchParams(location.search).get("utility") || "http://localhost:4174";
+document.getElementById("partner").textContent = partnerOrigin;
+const verifier = new BillerVerifier({ partnerOrigin });
+const request = {
+  request_id: "req_demo_1", biller_id: "demo_utility_co", bill_ref: "DU-10482",
+  amount_cents: 48620, currency: "USD", requested_payee_id: "payee_demo_full_9174",
+};
+const out = document.getElementById("out");
+document.getElementById("allow").onclick = async () => {
+  const r = await verifier.verify(request, { consent: true });
+  out.textContent = JSON.stringify({ verdict: r.result, evidence: r.evidence, canPay: verifier.canPay() }, null, 2);
+};
+document.getElementById("decline").onclick = async () => {
+  const r = await verifier.verify(request, { consent: false });
+  out.textContent = JSON.stringify({ verdict: r.result, canPay: verifier.canPay() }, null, 2);
+};
+</script>
+</body></html>

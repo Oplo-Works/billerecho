@@ -1,0 +1,1 @@
+{"name":"billerecho","private":true,"scripts":{"serve":"node scripts/serve.mjs","test":"node --test tests/gate1.test.mjs"},"type":"module"}
