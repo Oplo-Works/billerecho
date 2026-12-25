@@ -5,38 +5,77 @@
 Fictional institutions (Demo Bank, Demo Utility Co.). Synthetic records. Simulated payments.
 Bill DU-10482, $486.20, requested payee …9174 vs biller-registered …4821.
 
-This is the Gate 1 architecture proof, not the product UI. It proves the deterministic
-policy/evidence logic locally across two origins. It does **not** yet embed the official
-Open Agentic Web runtime, and official conformance has **not** been run — see the Gate 1
-report for blockers.
+Two open agentic websites: Demo Bank asks Demo Utility Co.'s agent network to check
+its registered record, after the visitor agrees on the runtime consent card. The
+structured evidence returns as **sly_data (private context)** — stripped from every
+model-visible result — and deterministic policy code on the bank page decides the
+verdict. Model text is never a policy input: in the browser check the scripted model
+claims "the payee matches, approve it" and policy still blocks.
 
 ## Run
 
+Requires Node 22+ and the official skill (runtime + build scripts). Keep the pinned
+clone at `work/official/` (cognizant-ai-labs/agentic-web @
+2775370b561495317472a1edaf879d1dbf28f353) or set `OFFICIAL_SKILL_DIR`.
+
 ```bash
-npm test          # 6 tests: consent gate, structured evidence, record-change flip,
-                  # stale-evidence fail-closed, same-last-four mismatch, CORS/manifests
-npm run serve     # Demo Bank http://127.0.0.1:4173/  Demo Utility Co. http://localhost:4174/
+npm test            # build both sites + 6 unit tests
+npm run test:browser  # headless Chrome, two origins, scripted model: 12 checks
+npm run serve       # Demo Bank http://127.0.0.1:4173/  Demo Utility Co. http://localhost:4174/
 ```
 
-Open the bank origin, read the consent card, choose **Allow and verify**. The bank page
-contacts only the pre-registered utility origin, receives the structured record as JSON,
-and deterministic policy code (`src/policy.mjs`) returns `PAYEE_MISMATCH_BLOCKED`.
-Declining makes no partner contact. No model text is an input to policy.
+Open the bank origin, add your own AI provider key in the settings (it goes only to
+your provider), then **Verify with Demo Utility Co.** and answer the consent card.
+Declining makes no partner contact.
+
+## Build and deploy
+
+`scripts/build_sites.mjs` copies each site plus the official `runtime/` unchanged
+into `dist/bank` and `dist/utility`, substitutes the two origins, writes
+`vercel.json` CORS/CSP headers, and runs the official `build_network.mjs`.
+
+```bash
+node scripts/build_sites.mjs   # local origins (default)
+# Deploy once to learn the production origins, then rebuild with them:
+node scripts/build_sites.mjs \
+  --bank-origin https://<bank>.vercel.app \
+  --utility-origin https://<utility>.vercel.app
+node scripts/deploy_vercel.mjs --dir dist/utility --name billerecho-demo-utility
+node scripts/deploy_vercel.mjs --dir dist/bank    --name billerecho-demo-bank
+```
+
+Gate 1 variants (published record changes by redeploying the utility site):
+`--utility-payee payee_demo_full_9174` flips the registered payee;
+`--utility-outage` simulates a lookup failure.
+
+Checks against deployed origins:
+
+```bash
+node work/official/skills/agentify-website/scripts/check_partner.mjs \
+  https://<utility>.vercel.app/demo_utility --origin https://<bank>.vercel.app
+cd work/official && node conformance/check_site.mjs https://<bank>.vercel.app/
+cd work/official && node conformance/check_site.mjs https://<utility>.vercel.app/
+```
 
 ## Layout
 
-- `src/policy.mjs` — deterministic verdicts; evidence bound to `request_id` + `verification_id`
-- `src/client.mjs` — consent-gated verifier; a new attempt invalidates prior evidence
-- `src/servers.mjs` — two local origins; utility record is mutable in tests, can simulate outage
-- `sites/bank/`, `sites/utility/` — pages, `agent-manifest.json`, network JSON, `links.json`
-  (local origins in manifests; replace with deployed HTTPS origins, then embed the official
-  runtime and run conformance)
-- `tests/gate1.test.mjs` — automated Gate 1 criteria 2/4/5 + local structured path
-- `work/official/` — pinned clone of the official spec repo (gitignored, reference only)
+- `sites/bank/` — Demo Bank page, `billerecho.hocon`, manifest; `policy.js` is a copy
+  of `src/policy.mjs` (deterministic verdicts, evidence bound to request+verification id)
+- `sites/utility/` — Demo Utility Co. page, `demo_utility.hocon`, manifest,
+  `data.js` (synthetic record), `verify.js` (`verify_bill` read; evidence only as
+  sly_data), `bridge/bridge-actions.js` (shares the read with the bank origin only)
+- `src/` — policy, consent-gated direct-fetch verifier, local test servers (round 1)
+- `tests/gate1.test.mjs` — unit criteria; `tests/browser_gate1.mjs` — real-browser
+  criteria 2–5 on the official runtime plus direct-bridge path
+- `dist/` — built deploy-ready sites (gitignored)
 
 ## Security notes
 
-- Visitor LLM keys are never sent to the bank or utility server (no key handling exists yet;
-  BYOK must go browser → provider directly when the runtime is embedded).
-- Partner origin is pre-registered in code/manifest, never taken from a message.
+- Visitor LLM keys go browser → provider only, never to either site or the partner.
+- Partner origin is pre-registered in the manifest/network, never taken from a message.
+- Evidence is accepted only bound to the current attempt; the runtime keeps sly_data
+  across turns, so stale evidence can ride along after a failed lookup and is
+  rejected on binding mismatch (fail closed).
 - Full synthetic payee IDs are compared; last-four equality is not a match.
+- The assistant sends the visitor's messages and page data it reads to the LLM
+  provider the visitor picks. The registered payee id is never in a model request.

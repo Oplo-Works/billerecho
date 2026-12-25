@@ -1,33 +1,51 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><title>BillerEcho — Demo Bank (Gate 1 proof)</title></head>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BillerEcho — Demo Bank</title>
+<link rel="stylesheet" href="assistant.css">
+<script type="module" src="site.js"></script>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 2rem auto; max-width: 880px; padding: 0 1rem; }
+  pre { background: #f4f4f5; padding: 1rem; overflow-x: auto; }
+  #verify { font-size: 1rem; padding: .6rem 1.2rem; }
+</style>
+</head>
 <body>
 <h1>Real bill. Right amount. Wrong recipient.</h1>
-<p>Fictional institutions. Synthetic records. Simulated payments. Gate 1 proof build — not the product UI.</p>
-<p>Payment request: Demo Utility Co. bill <b>DU-10482</b>, <b>$486.20</b>, requested payee <b>…9174</b>.</p>
-<div id="consent">
-  <p>BillerEcho will contact the pre-registered Demo Utility Co. origin
-     (<span id="partner"></span>) and send only: bill reference, request id, verification id.</p>
-  <button id="allow">Allow and verify</button>
-  <button id="decline">Decline</button>
-</div>
-<pre id="out">No partner contact yet.</pre>
-<script type="module">
-import { BillerVerifier } from "/client.mjs";
-const partnerOrigin = new URLSearchParams(location.search).get("utility") || "http://localhost:4174";
-document.getElementById("partner").textContent = partnerOrigin;
-const verifier = new BillerVerifier({ partnerOrigin });
-const request = {
-  request_id: "req_demo_1", biller_id: "demo_utility_co", bill_ref: "DU-10482",
-  amount_cents: 48620, currency: "USD", requested_payee_id: "payee_demo_full_9174",
-};
-const out = document.getElementById("out");
-document.getElementById("allow").onclick = async () => {
-  const r = await verifier.verify(request, { consent: true });
-  out.textContent = JSON.stringify({ verdict: r.result, evidence: r.evidence, canPay: verifier.canPay() }, null, 2);
-};
-document.getElementById("decline").onclick = async () => {
-  const r = await verifier.verify(request, { consent: false });
-  out.textContent = JSON.stringify({ verdict: r.result, canPay: verifier.canPay() }, null, 2);
-};
-</script>
-</body></html>
+<p>Your utility bill is genuine. But where is your $486.20 going?
+   BillerEcho checks directly with the utility company before you approve the payment.</p>
+<p><small>Fictional institutions. Synthetic records. Simulated payments.</small></p>
+<section aria-labelledby="request-heading">
+  <h2 id="request-heading">Payment request under review</h2>
+  <p>Demo Utility Co. bill <b>DU-10482</b>, <b>$486.20</b>, requested payee <b>…9174</b>.
+     Family review opinion: "This looks like our usual bill."</p>
+  <p>Verification contacts only the pre-registered Demo Utility Co. site
+     (<span id="partner-origin">__UTILITY_ORIGIN__</span>), after you agree on the
+     consent card. The structured record returns as private context to deterministic
+     policy code; the model's words never decide the verdict.</p>
+  <button id="verify" disabled>Verify with Demo Utility Co.</button>
+  <h3>Deterministic verdict</h3>
+  <pre id="verdict">Loading…</pre>
+</section>
+<section id="assistant" class="assistant" aria-labelledby="assistant-heading">
+  <h2 id="assistant-heading">Ask Demo Bank</h2>
+  <p>The assistant can read the payment request and, with your agreement, ask
+     Demo Utility Co.'s assistant to check its registered record. It cannot approve
+     or send a payment.</p>
+  <p class="assistant-note">Your messages and this page's data go to the LLM provider
+     you choose in the settings below. Your key goes only to that provider, never to
+     Demo Bank or Demo Utility Co.</p>
+  <p id="assistant-status" role="status">Connecting the assistant…</p>
+  <div id="agent-app">
+    <div data-ns-slot="header"></div>
+    <div class="assistant-panels">
+      <div data-ns-slot="chat"></div>
+      <div data-ns-slot="agents"></div>
+    </div>
+    <div data-ns-slot="settings"></div>
+  </div>
+</section>
+</body>
+</html>

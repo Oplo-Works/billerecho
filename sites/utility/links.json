@@ -1,1 +1,6 @@
-{"networks":{"demo_utility":{}},"version":1}
+{
+  "version": 1,
+  "networks": {
+    "demo_utility": {}
+  }
+}

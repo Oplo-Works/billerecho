@@ -1,1 +1,11 @@
-{"name":"billerecho","private":true,"scripts":{"serve":"node scripts/serve.mjs","test":"node --test tests/gate1.test.mjs"},"type":"module"}
+{
+  "name": "billerecho",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build_sites.mjs",
+    "test": "node scripts/build_sites.mjs && node --test tests/gate1.test.mjs",
+    "test:browser": "node scripts/build_sites.mjs && node tests/browser_gate1.mjs",
+    "serve": "node scripts/build_sites.mjs && node scripts/serve.mjs"
+  }
+}

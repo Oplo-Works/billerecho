@@ -39,7 +39,7 @@ async function serveStatic(res, dir, pathname) {
 
 export function createUtilityServer() {
   const state = { record: defaultRecord(), hits: 0, failMode: false };
-  const dir = join(root, "sites", "utility");
+  const dir = join(root, "dist", "utility");
   const server = createServer(async (req, res) => {
     const url = new URL(req.url, "http://utility.local");
     if (url.pathname === "/verify_bill") {
@@ -65,7 +65,7 @@ export function createUtilityServer() {
 }
 
 export function createBankServer() {
-  const dir = join(root, "sites", "bank");
+  const dir = join(root, "dist", "bank");
   const server = createServer(async (req, res) => {
     const url = new URL(req.url, "http://bank.local");
     if (url.pathname === "/policy.mjs" || url.pathname === "/client.mjs") {

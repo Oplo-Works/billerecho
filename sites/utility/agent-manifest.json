@@ -1,1 +1,74 @@
-{"actions":{"agentTools":["verify_bill"],"bridge":"./bridge/action-bridge.html"},"allowed_peers":["http://127.0.0.1:4173"],"name":"Demo Utility Co.","networks":[{"front_man":"demo_utility_assistant","hocon":"./demo_utility.network.json","name":"demo_utility"}],"peer_policy":{"mode":"closed","note":"Shares the verify_bill read with the pre-registered Demo Bank origin only. Local Gate 1 origin; replace with the deployed HTTPS origin before submission."}}
+{
+  "brand": "Demo Utility Co. Assistant",
+  "networks": [
+    {
+      "name": "demo_utility",
+      "front_man": "demo_utility_assistant",
+      "hocon": "./demo_utility.network.json",
+      "description": "Check a Demo Utility Co. bill against the registered record. Synthetic demo.",
+      "tags": [
+        "agentified-website"
+      ],
+      "sample_queries": [
+        "Check bill DU-10482 against the registered record.",
+        "What bills can you check?",
+        "Can I pay my bill here?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Local agents and page-local actions only. Shares the verify_bill read with the pre-registered Demo Bank origin through its bridge."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "demo_utility",
+    "front_man": "demo_utility_assistant",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#7c2d12"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "demo_utility",
+        "front_man": "demo_utility_assistant",
+        "aliases": [
+          "demo_utility",
+          "demo_utility_assistant"
+        ],
+        "url": "demo_utility"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "verify_bill"
+    ]
+  }
+}

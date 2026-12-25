@@ -1,1 +1,6 @@
-{"networks":{"billerecho":{}},"version":1}
+{
+  "version": 1,
+  "networks": {
+    "billerecho": {}
+  }
+}
