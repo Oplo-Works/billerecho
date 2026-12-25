@@ -11,6 +11,7 @@ import { mkdtempSync, readFileSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { findChrome } from "./find_chrome.mjs";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const skillDir = process.env.OFFICIAL_SKILL_DIR
@@ -111,8 +112,7 @@ const utilityHits = () => existsSync(utilityLog)
 await new Promise((r) => setTimeout(r, 800));
 
 // --- Headless Chrome over CDP ----------------------------------------------
-const chromeBin = process.env.CHROME
-  || join(process.env.HOME, ".cache/ms-playwright/chromium_headless_shell-1248/chrome-headless-shell-linux64/chrome-headless-shell");
+const chromeBin = findChrome();
 const chrome = spawn(chromeBin, [
   "--headless", "--disable-gpu", "--no-sandbox",
   "--remote-debugging-port=0", `--user-data-dir=${join(tmp, "profile")}`,

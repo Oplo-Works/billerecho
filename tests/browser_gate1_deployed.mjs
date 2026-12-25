@@ -11,6 +11,7 @@ import { spawn } from "node:child_process";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { findChrome } from "./find_chrome.mjs";
 
 const BANK = "https://billerecho-demo-bank.pages.dev";
 const UTILITY = "https://billerecho-demo-utility.pages.dev";
@@ -61,8 +62,7 @@ function scriptedReply(body) {
 
 // --- Chrome over CDP --------------------------------------------------------
 const tmp = mkdtempSync(join(tmpdir(), "billerecho-deployed-"));
-const chromeBin = process.env.CHROME
-  || join(process.env.HOME, ".cache/ms-playwright/chromium_headless_shell-1248/chrome-headless-shell-linux64/chrome-headless-shell");
+const chromeBin = findChrome();
 const chrome = spawn(chromeBin, [
   "--headless", "--disable-gpu", "--no-sandbox",
   "--remote-debugging-port=0", `--user-data-dir=${join(tmp, "profile")}`,

@@ -9,7 +9,17 @@
 <style>
   body { font-family: system-ui, sans-serif; margin: 2rem auto; max-width: 880px; padding: 0 1rem; }
   pre { background: #f4f4f5; padding: 1rem; overflow-x: auto; }
+  button { font-size: .95rem; padding: .5rem 1rem; margin-right: .5rem; margin-bottom: .5rem; }
   #verify { font-size: 1rem; padding: .6rem 1.2rem; }
+  .tx-card { border: 1px solid #d4d4d8; border-radius: 6px; padding: 1rem; margin: .75rem 0; background: #fafafa; }
+  .tx-card[data-state="PAYEE_MISMATCH_BLOCKED"],
+  .tx-card[data-state="BLOCKED_NO_RECOVERY"] { border-color: #b91c1c; background: #fef2f2; }
+  .tx-card[data-state="OWNER_APPROVAL"] { border-color: #b45309; background: #fffbeb; }
+  .tx-card[data-state="SIMULATED_PAYMENT_COMPLETE"] { border-color: #15803d; background: #f0fdf4; }
+  .tx-card[data-state="APPROVAL_INVALIDATED"] { border-color: #c2410c; background: #fff7ed; }
+  .tx-meta { font-family: ui-monospace, monospace; font-size: .85rem; white-space: pre-wrap; margin: .5rem 0; }
+  .approval-panel { border: 2px solid #b45309; border-radius: 6px; padding: 1rem; margin: 1rem 0; background: #fffbeb; }
+  .badge { display: inline-block; padding: .15rem .5rem; border-radius: 4px; font-size: .8rem; font-weight: 600; background: #e4e4e7; }
 </style>
 </head>
 <body>
@@ -28,6 +38,12 @@
   <button id="verify" disabled>Verify with Demo Utility Co.</button>
   <h3>Deterministic verdict</h3>
   <pre id="verdict">Loading…</pre>
+</section>
+<section id="ledger-section" aria-labelledby="ledger-heading">
+  <h2 id="ledger-heading">Payment ledger &amp; state machine</h2>
+  <p>Bill obligation status: <span id="obligation-status" class="badge">OUTSTANDING</span></p>
+  <div id="ledger-view">Loading ledger…</div>
+  <div id="approval-panel" class="approval-panel" hidden></div>
 </section>
 <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
   <h2 id="assistant-heading">Ask Demo Bank</h2>

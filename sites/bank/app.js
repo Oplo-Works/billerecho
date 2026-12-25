@@ -3,6 +3,7 @@
 export const PAYMENT_REQUEST = Object.freeze({
   request_id: "req_demo_1",
   biller_id: "demo_utility_co",
+  customer_account_id: "acct_demo_parent_01",
   bill_ref: "DU-10482",
   amount_cents: 48620,
   currency: "USD",

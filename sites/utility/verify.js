@@ -35,6 +35,7 @@ export function verifyBillDefinition({ availability, callerOrigins }) {
       const binding = context?.slyData?.verification_binding || {};
       const evidence = {
         ...record,
+        bill_ref: args.bill_ref,
         found: args.bill_ref === record.bill_ref,
         request_id: binding.request_id ?? null,
         verification_id: binding.verification_id ?? null,

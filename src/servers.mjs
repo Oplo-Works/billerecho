@@ -49,12 +49,14 @@ export function createUtilityServer() {
           .end(JSON.stringify({ error: "biller unavailable (simulated)" }));
         return;
       }
+      const queriedBillRef = url.searchParams.get("bill_ref");
       const evidence = {
         ...state.record,
+        bill_ref: queriedBillRef,
         request_id: url.searchParams.get("request_id"),
         verification_id: url.searchParams.get("verification_id"),
       };
-      if (url.searchParams.get("bill_ref") !== state.record.bill_ref) evidence.found = false;
+      if (queriedBillRef !== state.record.bill_ref) evidence.found = false;
       res.writeHead(200, { "content-type": "application/json", "access-control-allow-origin": "*", "cache-control": "no-store" })
         .end(JSON.stringify(evidence));
       return;

@@ -67,6 +67,16 @@ function vercelJson(network) {
   }, null, 2) + "\n";
 }
 
+// Sync canonical policy module into sites/bank/policy.js before copying.
+const canonicalPolicy = await readFile(join(root, "src", "policy.mjs"), "utf8");
+const bankPolicyPath = join(root, "sites", "bank", "policy.js");
+let existingBankPolicy = null;
+try { existingBankPolicy = await readFile(bankPolicyPath, "utf8"); } catch { /* create */ }
+if (existingBankPolicy !== canonicalPolicy) {
+  await writeFile(bankPolicyPath, canonicalPolicy);
+  console.log("Synced src/policy.mjs -> sites/bank/policy.js");
+}
+
 await rm(outDir, { recursive: true, force: true });
 for (const site of SITES) {
   const dest = join(outDir, site.name);
