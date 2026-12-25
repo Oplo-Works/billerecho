@@ -34,15 +34,22 @@ Declining makes no partner contact.
 into `dist/bank` and `dist/utility`, substitutes the two origins, writes
 `vercel.json` CORS/CSP headers, and runs the official `build_network.mjs`.
 
+Live Gate 1 deployment (Cloudflare Pages, 2026-12-25):
+Demo Bank https://billerecho-demo-bank.pages.dev/ ·
+Demo Utility Co. https://billerecho-demo-utility.pages.dev/
+
 ```bash
 node scripts/build_sites.mjs   # local origins (default)
-# Deploy once to learn the production origins, then rebuild with them:
 node scripts/build_sites.mjs \
-  --bank-origin https://<bank>.vercel.app \
-  --utility-origin https://<utility>.vercel.app
-node scripts/deploy_vercel.mjs --dir dist/utility --name billerecho-demo-utility
-node scripts/deploy_vercel.mjs --dir dist/bank    --name billerecho-demo-bank
+  --bank-origin https://billerecho-demo-bank.pages.dev \
+  --utility-origin https://billerecho-demo-utility.pages.dev
+node scripts/deploy_cloudflare.mjs --dir dist/utility --project billerecho-demo-utility --network demo_utility
+node scripts/deploy_cloudflare.mjs --dir dist/bank    --project billerecho-demo-bank    --network billerecho
 ```
+
+`deploy_cloudflare.mjs` uses the Pages Direct Upload API through the Muse
+Cloudflare connector. It excludes `runtime/generated/agent-runner.bundle.js`
+(1.5 MB LangChain bundle; the default manual runner never loads it).
 
 Gate 1 variants (published record changes by redeploying the utility site):
 `--utility-payee payee_demo_full_9174` flips the registered payee;
@@ -52,9 +59,10 @@ Checks against deployed origins:
 
 ```bash
 node work/official/skills/agentify-website/scripts/check_partner.mjs \
-  https://<utility>.vercel.app/demo_utility --origin https://<bank>.vercel.app
-cd work/official && node conformance/check_site.mjs https://<bank>.vercel.app/
-cd work/official && node conformance/check_site.mjs https://<utility>.vercel.app/
+  https://billerecho-demo-utility.pages.dev/demo_utility --origin https://billerecho-demo-bank.pages.dev
+cd work/official && node conformance/check_site.mjs https://billerecho-demo-bank.pages.dev/
+cd work/official && node conformance/check_site.mjs https://billerecho-demo-utility.pages.dev/
+PHASE=base node tests/browser_gate1_deployed.mjs   # deployed criteria, scripted model
 ```
 
 ## Layout
