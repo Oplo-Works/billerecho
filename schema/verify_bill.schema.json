@@ -1,0 +1,98 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Oplo-Works/billerecho/schema/verify_bill.schema.json",
+  "title": "verify_bill — Open Agentic Web Bill Recipient Verification Contract",
+  "description": "Structured contract for a biller's read-only verify_bill website action. Model-visible output intentionally omits payee identifiers, amounts, and binding tokens; full verification evidence travels only in private sly_data to the calling bank's deterministic policy code.",
+  "type": "object",
+  "properties": {
+    "input": {
+      "type": "object",
+      "description": "Model-visible action arguments passed to verify_bill.",
+      "properties": {
+        "bill_ref": {
+          "type": "string",
+          "description": "Official bill reference published by the biller (e.g., DU-10482)."
+        }
+      },
+      "required": ["bill_ref"],
+      "additionalProperties": false
+    },
+    "private_input_sly_data": {
+      "type": "object",
+      "description": "Private context forwarded via allow.to_downstream.sly_data (never exposed to LLM prompts).",
+      "properties": {
+        "verification_binding": {
+          "type": "object",
+          "properties": {
+            "request_id": { "type": "string" },
+            "verification_id": { "type": "string" },
+            "simulate_outage": { "type": "boolean" }
+          },
+          "required": ["request_id", "verification_id"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["verification_binding"],
+      "additionalProperties": false
+    },
+    "model_visible_output": {
+      "type": "object",
+      "description": "Receipt visible to the model. Contains zero payee, amount, or binding values.",
+      "properties": {
+        "ok": { "type": "boolean" },
+        "checked": { "type": "boolean" },
+        "bill_ref": { "type": "string" },
+        "note": { "type": "string" },
+        "reason": { "type": "string" }
+      },
+      "required": ["ok"],
+      "additionalProperties": false
+    },
+    "private_output_sly_data": {
+      "type": "object",
+      "description": "Private structured evidence returned via allow.to_upstream.sly_data to deterministic bank policy code.",
+      "properties": {
+        "bill_evidence": {
+          "type": "object",
+          "properties": {
+            "found": { "type": "boolean" },
+            "biller_id": { "type": "string" },
+            "bill_ref": { "type": "string" },
+            "amount_cents": { "type": "integer", "minimum": 0 },
+            "currency": { "type": "string", "minLength": 3, "maxLength": 3 },
+            "bill_status": {
+              "type": "string",
+              "enum": ["OUTSTANDING", "PAYMENT_PENDING", "PAID", "OUTCOME_UNKNOWN"]
+            },
+            "customer_binding": {
+              "type": "string",
+              "enum": ["MATCH", "MISMATCH", "UNLINKED"]
+            },
+            "registered_payee_id": { "type": "string" },
+            "evidence_version": { "type": "integer", "minimum": 1 },
+            "request_id": { "type": ["string", "null"] },
+            "verification_id": { "type": ["string", "null"] }
+          },
+          "required": [
+            "found",
+            "biller_id",
+            "bill_ref",
+            "amount_cents",
+            "currency",
+            "bill_status",
+            "customer_binding",
+            "registered_payee_id",
+            "evidence_version",
+            "request_id",
+            "verification_id"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": ["bill_evidence"],
+      "additionalProperties": false
+    }
+  },
+  "required": ["input", "private_input_sly_data", "model_visible_output"],
+  "additionalProperties": false
+}

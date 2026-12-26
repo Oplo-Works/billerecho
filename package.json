@@ -1,5 +1,10 @@
 {
   "name": "billerecho",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Oplo-Works/billerecho.git"
+  },
   "private": true,
   "type": "module",
   "scripts": {

@@ -1,0 +1,42 @@
+{
+  "case": "valid-rebuilt-du-10482",
+  "description": "Rebuilt separate transaction for DU-10482 using the official registered payee …4821; fresh verification binding required.",
+  "request": {
+    "request_id": "req_rebuilt_1",
+    "replaces_blocked_tx_id": "req_demo_1",
+    "biller_id": "demo_utility_co",
+    "bill_ref": "DU-10482",
+    "amount_cents": 48620,
+    "currency": "USD",
+    "requested_payee_id": "payee_demo_full_4821"
+  },
+  "input": { "bill_ref": "DU-10482" },
+  "private_input_sly_data": {
+    "verification_binding": {
+      "request_id": "req_rebuilt_1",
+      "verification_id": "ver_example_rebuilt_1"
+    }
+  },
+  "model_visible_output": {
+    "ok": true,
+    "checked": true,
+    "bill_ref": "DU-10482",
+    "note": "Structured evidence was returned as private context for deterministic policy code."
+  },
+  "private_output_sly_data": {
+    "bill_evidence": {
+      "found": true,
+      "biller_id": "demo_utility_co",
+      "bill_ref": "DU-10482",
+      "amount_cents": 48620,
+      "currency": "USD",
+      "bill_status": "OUTSTANDING",
+      "customer_binding": "MATCH",
+      "registered_payee_id": "payee_demo_full_4821",
+      "evidence_version": 1,
+      "request_id": "req_rebuilt_1",
+      "verification_id": "ver_example_rebuilt_1"
+    }
+  },
+  "expected_policy_verdict": "MATCH_OWNER_APPROVAL"
+}

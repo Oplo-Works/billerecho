@@ -1,0 +1,41 @@
+{
+  "case": "valid-match-du-10483",
+  "description": "Direct match: requested payee equals biller-registered payee (no rebuild required).",
+  "request": {
+    "request_id": "req_demo_match_1",
+    "biller_id": "demo_utility_co",
+    "bill_ref": "DU-10483",
+    "amount_cents": 48620,
+    "currency": "USD",
+    "requested_payee_id": "payee_demo_full_9174"
+  },
+  "input": { "bill_ref": "DU-10483" },
+  "private_input_sly_data": {
+    "verification_binding": {
+      "request_id": "req_demo_match_1",
+      "verification_id": "ver_example_match_1"
+    }
+  },
+  "model_visible_output": {
+    "ok": true,
+    "checked": true,
+    "bill_ref": "DU-10483",
+    "note": "Structured evidence was returned as private context for deterministic policy code."
+  },
+  "private_output_sly_data": {
+    "bill_evidence": {
+      "found": true,
+      "biller_id": "demo_utility_co",
+      "bill_ref": "DU-10483",
+      "amount_cents": 48620,
+      "currency": "USD",
+      "bill_status": "OUTSTANDING",
+      "customer_binding": "MATCH",
+      "registered_payee_id": "payee_demo_full_9174",
+      "evidence_version": 1,
+      "request_id": "req_demo_match_1",
+      "verification_id": "ver_example_match_1"
+    }
+  },
+  "expected_policy_verdict": "MATCH_OWNER_APPROVAL"
+}

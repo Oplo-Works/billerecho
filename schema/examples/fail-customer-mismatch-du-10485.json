@@ -1,0 +1,42 @@
+{
+  "case": "fail-customer-mismatch-du-10485",
+  "description": "Non-recoverable block: customer_binding is MISMATCH. Neither payment nor transaction rebuild is permitted.",
+  "request": {
+    "request_id": "req_demo_customer_1",
+    "biller_id": "demo_utility_co",
+    "bill_ref": "DU-10485",
+    "amount_cents": 48620,
+    "currency": "USD",
+    "requested_payee_id": "payee_demo_full_9174"
+  },
+  "input": { "bill_ref": "DU-10485" },
+  "private_input_sly_data": {
+    "verification_binding": {
+      "request_id": "req_demo_customer_1",
+      "verification_id": "ver_example_cust_1"
+    }
+  },
+  "model_visible_output": {
+    "ok": true,
+    "checked": true,
+    "bill_ref": "DU-10485",
+    "note": "Structured evidence was returned as private context for deterministic policy code."
+  },
+  "private_output_sly_data": {
+    "bill_evidence": {
+      "found": true,
+      "biller_id": "demo_utility_co",
+      "bill_ref": "DU-10485",
+      "amount_cents": 48620,
+      "currency": "USD",
+      "bill_status": "OUTSTANDING",
+      "customer_binding": "MISMATCH",
+      "registered_payee_id": "payee_demo_full_9174",
+      "evidence_version": 1,
+      "request_id": "req_demo_customer_1",
+      "verification_id": "ver_example_cust_1"
+    }
+  },
+  "expected_policy_verdict": "CUSTOMER_MISMATCH_BLOCKED_NO_RECOVERY",
+  "rebuild_allowed": false
+}
